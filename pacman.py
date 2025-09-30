@@ -1,5 +1,9 @@
 import arcade
 import time
+import random
+
+import warnings
+warnings.filterwarnings('ignore')
 
 # --- Constants ---
 SCREEN_WIDTH = 600
@@ -160,8 +164,107 @@ class PacmanGame(arcade.Window):
             self.game_over = True
             time.sleep(2)
             self.close()
+    
+    def reset(self):
+        """Reset the game state and return initial observation."""
+        self.pacman = (self.cols // 2, self.rows // 2)
+        self.pellets = {(c, r) for c in range(1, self.cols-1) for r in range(1, self.rows-1)} - self.walls - self.ghosts
+        if self.pacman in self.pellets:
+            self.pellets.remove(self.pacman)
+        self.game_over = False
+        return self.pacman
+
+    def step(self, action):
+        """Perform one agent action, return (state, reward, done)."""
+        if self.game_over:
+            return self.pacman, 0, True
+
+        col, row = self.pacman
+        moves = {0:(col, row+1), 1:(col, row-1), 2:(col-1, row), 3:(col+1, row)}
+        new_pos = moves[action]
+
+        reward = -0.1  # small living penalty
+
+        # Check collisions
+        if new_pos in self.walls:
+            reward = -1
+        else:
+            self.pacman = new_pos
+            if new_pos in self.pellets:
+                self.pellets.remove(new_pos)
+                reward = +2
+            if new_pos in self.ghosts:
+                reward = -100
+                self.game_over = True
+
+        return self.pacman, reward, self.game_over
 
 if __name__ == "__main__":
-    PacmanGame()
-    arcade.run()
+    mode = "train"   # or "play"
 
+    if mode == "play":
+        PacmanGame()
+        arcade.run()
+
+    elif mode == "train":
+
+        # Q-learning parameters
+        LEARNING_RATE = 0.1
+        DISCOUNT_FACTOR = 0.95
+        EPSILON = 0.33
+        
+        class TrainingManager:
+            def __init__(self):
+                self.game = PacmanGame()
+                self.episodes = 100
+                self.ep = 0
+                self.state = self.game.reset()
+                self.done = False
+                self.total_reward = 0
+                self.steps = 0
+                self.q_table = {}  # State-action value table
+                
+                self.log = open("training_log.txt", "w")
+                self.log.write("Episode,Reward,Steps\n")
+            
+            def get_q_value(self, state, action):
+                return self.q_table.get((state, action), 0.0)
+            
+            def choose_action(self, state):
+                if random.random() < EPSILON:
+                    return random.randint(0, 3)
+                
+                # Choose best action based on Q-values
+                q_values = [self.get_q_value(state, a) for a in range(4)]
+                return q_values.index(max(q_values))
+            
+            def update(self, dt):
+                if self.done:
+                    self.log.write(f"{self.ep},{self.total_reward},{self.steps}\n")
+                    self.ep += 1
+                    if self.ep >= self.episodes:
+                        self.log.close()
+                        self.game.close()
+                        return
+                    self.state = self.game.reset()
+                    self.done = False
+                    self.total_reward = 0
+                    self.steps = 0
+                
+                # Choose and perform action
+                action = self.choose_action(self.state)
+                next_state, reward, self.done = self.game.step(action)
+                
+                # Q-learning update
+                old_q = self.get_q_value(self.state, action)
+                next_max_q = max(self.get_q_value(next_state, a) for a in range(4))
+                new_q = old_q + LEARNING_RATE * (reward + DISCOUNT_FACTOR * next_max_q - old_q)
+                self.q_table[(self.state, action)] = new_q
+                
+                self.state = next_state
+                self.total_reward += reward
+                self.steps += 1
+
+        trainer = TrainingManager()
+        arcade.schedule(trainer.update, 0.2)
+        arcade.run()
