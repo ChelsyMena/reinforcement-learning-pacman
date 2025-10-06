@@ -1,0 +1,16 @@
+Episode,Reward,Steps,Result
+1,-125,26,loss
+2,-103,4,loss
+3,-224,125,loss
+4,-435,336,loss
+5,-104,5,loss
+6,-111,12,loss
+7,-185,86,loss
+8,-125,26,loss
+9,-492,393,loss
+10,-276,177,loss
+11,-111,12,loss
+12,-507,408,loss
+13,-572,473,loss
+14,-656,557,loss
+14,-448,349,loss

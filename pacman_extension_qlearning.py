@@ -1,6 +1,8 @@
+import pickle
 import arcade
 import time
 import random
+random.seed()
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -18,6 +20,7 @@ class PacmanGame(arcade.Window):
         
 		# Game state
         self.game_over = False
+        self.game_won = False
 
         # Grid setup
         self.cols = SCREEN_WIDTH // TILE_SIZE
@@ -133,6 +136,21 @@ class PacmanGame(arcade.Window):
                 anchor_x="center",
                 anchor_y="center",
             )
+        
+        # Win display
+        if len(self.pellets) == 0 and not self.game_over:
+            arcade.draw_text(
+                "YOU WIN!",
+                SCREEN_WIDTH // 2,
+                SCREEN_HEIGHT // 2,
+                arcade.color.GREEN,
+                40,
+                anchor_x="center",
+                anchor_y="center",
+            )
+            if not self.game_won:  # Only do this once
+                self.game_won = True
+                arcade.schedule(self.close, 2.0)
 
     def on_key_press(self, key, modifiers):
         col, row = self.pacman
@@ -158,7 +176,6 @@ class PacmanGame(arcade.Window):
         if new_pos in self.pellets:
             self.pellets.remove(new_pos)
 
-        # TODO: collision with ghost handling
         if new_pos in self.ghosts:
             print("💀 Pac-Man was caught by a ghost!")
             self.game_over = True
@@ -193,9 +210,14 @@ class PacmanGame(arcade.Window):
             if new_pos in self.pellets:
                 self.pellets.remove(new_pos)
                 reward = +2
+                if len(self.pellets) == 0:
+                    reward = +100
+                    self.game_over = True
             if new_pos in self.ghosts:
                 reward = -100
                 self.game_over = True
+            if new_pos not in self.pellets and new_pos not in self.ghosts:
+                reward = -1  # small penalty for empty move
 
         return self.pacman, reward, self.game_over
 
@@ -209,62 +231,90 @@ if __name__ == "__main__":
     elif mode == "train":
 
         # Q-learning parameters
-        LEARNING_RATE = 0.1
+        LEARNING_RATE = 0.3
         DISCOUNT_FACTOR = 0.95
-        EPSILON = 0.33
-        
-        class TrainingManager:
-            def __init__(self):
-                self.game = PacmanGame()
-                self.episodes = 100
-                self.ep = 0
-                self.state = self.game.reset()
-                self.done = False
-                self.total_reward = 0
-                self.steps = 0
-                self.q_table = {}  # State-action value table
-                
-                self.log = open("training_log.txt", "w")
-                self.log.write("Episode,Reward,Steps\n")
-            
-            def get_q_value(self, state, action):
-                return self.q_table.get((state, action), 0.0)
-            
-            def choose_action(self, state):
-                if random.random() < EPSILON:
-                    return random.randint(0, 3)
-                
-                # Choose best action based on Q-values
-                q_values = [self.get_q_value(state, a) for a in range(4)]
-                return q_values.index(max(q_values))
-            
-            def update(self, dt):
-                if self.done:
-                    self.log.write(f"{self.ep},{self.total_reward},{self.steps}\n")
-                    self.ep += 1
-                    if self.ep >= self.episodes:
-                        self.log.close()
-                        self.game.close()
-                        return
+        EPSILON = 0.2
+
+        log_file = open(f"training_log_eps02decaylutututut.txt", "w", buffering=1)
+        log_file.write("LR,Episode,Reward,Steps,Result\n")
+        log_file.flush()
+    
+        for LEARNING_RATE in [0.3]:
+
+            class TrainingManager:
+                def __init__(self):
+                    self.game = PacmanGame()
+                    self.episodes = 50
+                    self.ep = 0
                     self.state = self.game.reset()
                     self.done = False
                     self.total_reward = 0
                     self.steps = 0
-                
-                # Choose and perform action
-                action = self.choose_action(self.state)
-                next_state, reward, self.done = self.game.step(action)
-                
-                # Q-learning update
-                old_q = self.get_q_value(self.state, action)
-                next_max_q = max(self.get_q_value(next_state, a) for a in range(4))
-                new_q = old_q + LEARNING_RATE * (reward + DISCOUNT_FACTOR * next_max_q - old_q)
-                self.q_table[(self.state, action)] = new_q
-                
-                self.state = next_state
-                self.total_reward += reward
-                self.steps += 1
+                    self.q_table = {}  # State-action value table
+                    
+                    self.epsilon = EPSILON
 
-        trainer = TrainingManager()
-        arcade.schedule(trainer.update, 0.2)
-        arcade.run()
+                    self.wins = 0  # Add this to track wins
+
+                    #self.log = open(f"training_log_eps02_lr100runs.txt", "w", buffering=1)
+                    #self.log.write("LR,Episode,Reward,Steps,Result\n")
+                    #self.log.flush()
+
+                def get_q_value(self, state, action):
+                    return self.q_table.get((state, action), 0.0)
+                
+                def choose_action(self, state):
+                    if random.random() < self.epsilon:
+                        return random.randint(0, 3)
+                    
+                    # Choose best action based on Q-values
+                    q_values = [self.get_q_value(state, a) for a in range(4)]
+                    return q_values.index(max(q_values))
+                
+                def update(self, dt):
+                    if self.done:
+                        self.epsilon = max(0.05, self.epsilon * 0.90)
+                        result = "win" if len(self.game.pellets) == 0 else "loss"
+                        if result == "win":
+                            self.wins += 1
+                        
+                        self.ep += 1
+                        if self.ep >= self.episodes:
+                            log_file.write(f"{LEARNING_RATE},{self.ep-1},{self.total_reward},{self.steps},{result}\n")
+                            print(f"Training completed. Total wins: {self.wins}/{self.episodes}")
+                            #self.log.close()
+                            self.game.close()
+                            return
+
+                        log_file.write(f"{LEARNING_RATE},{self.ep},{self.total_reward},{self.steps},{result}\n")
+                        log_file.flush()
+                        print(f"Episode {self.ep}: {result}, Total Reward: {self.total_reward}, Wins so far: {self.wins}")
+
+                        self.state = self.game.reset()
+                        self.done = False
+                        self.total_reward = 0
+                        self.steps = 0
+                    
+                    # Choose and perform action
+                    action = self.choose_action(self.state)
+                    next_state, reward, self.done = self.game.step(action)
+                    
+                    # Q-learning update
+                    old_q = self.get_q_value(self.state, action)
+                    next_max_q = max(self.get_q_value(next_state, a) for a in range(4))
+                    new_q = old_q + LEARNING_RATE * (reward + DISCOUNT_FACTOR * next_max_q - old_q)
+                    self.q_table[(self.state, action)] = new_q
+
+                    #with open("q_table.pkl", "wb") as f:
+                    #    pickle.dump(self.q_table, f)
+                    
+                    self.state = next_state
+                    self.total_reward += reward
+                    self.steps += 1
+                
+
+            trainer = TrainingManager()
+            arcade.schedule(trainer.update, 0.2)
+            arcade.run()
+
+        log_file.close()
