@@ -249,5 +249,4 @@ $RECYCLE.BIN/
 # CUSTOM
 *.pdf
 *.csv
-*.png
 *.joblib

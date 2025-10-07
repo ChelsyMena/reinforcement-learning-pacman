@@ -233,3 +233,84 @@ plt.grid(True, alpha=0.2)
 
 plt.savefig('og_eps_steps_comparison.png', dpi=300, bbox_inches='tight')
 # %%
+files = [
+    'training_metrics.csv',
+]
+
+plt.figure(figsize=(6, 4))
+
+# Plot each file
+for file in files:
+    df = pd.read_csv(file)
+    
+    # Plot all points with different markers for wins/losses
+    # wins = df[df['Result'] == 'win']
+    # losses = df[df['Result'] == 'loss']
+    
+    # Plot lines connecting all points
+    plt.plot(df['Episode'], df['AvgReward'], 
+             #color=color, 
+             label=f'Average Reward',
+             alpha=0.5)
+    #plt.show()
+
+    plt.plot(df['Episode'], df['WinRate'], 
+             #color=color, 
+             label=f'Win Rate',
+             alpha=0.5
+            )
+    #plt.show()
+
+    plt.plot(df['Episode'], df['AvgSteps'], 
+             #color=color, 
+             label=f'Average Steps',
+             alpha=0.5
+            )
+    
+
+    # Plot the points
+    # plt.scatter(wins['Episode'], wins['Reward'], 
+    #            color="#1abb5e", marker='o', s=20)
+    # plt.scatter(losses['Episode'], losses['Reward'], 
+    #            color="#b40909", marker='x', s=40)
+
+# Customize the plot
+#plt.title('Q-Learning Performance with Di
+# fferent Learning Rates')
+plt.xlabel('Episode')
+#plt.ylabel('Reward')
+plt.legend(loc='center right')
+plt.grid(True, alpha=0.2)
+plt.savefig('mcts.png', dpi=300, bbox_inches='tight')
+# %%
+
+# Load CSV
+df = pd.read_csv('training_metrics.csv.csv')
+
+# Apply smoothing (rolling average over 20 episodes)
+window = 20
+df['SmoothReward'] = df['AvgReward'].rolling(window).mean()
+df['SmoothWinRate'] = df['WinRate'].rolling(window).mean()
+df['SmoothSteps'] = df['AvgSteps'].rolling(window).mean()
+
+# Normalize reward per step (optional)
+df['RewardPerStep'] = df['AvgReward'] / (df['AvgSteps'] + 1e-5)
+df['SmoothRewardNorm'] = df['RewardPerStep'].rolling(window).mean()
+
+# Plot
+plt.figure(figsize=(10,6))
+
+plt.plot(df['Episode'], df['SmoothRewardNorm'], color='gray', linewidth=2, label='Normalized Reward (smoothed)')
+plt.plot(df['Episode'], df['SmoothWinRate'], color='red', linestyle='--', linewidth=2, label='Win Rate (smoothed)')
+plt.plot(df['Episode'], df['SmoothSteps'], color='blue', linestyle=':', linewidth=2, label='Avg Steps (smoothed)')
+
+plt.xlabel('Episode')
+plt.ylabel('Metric Value')
+plt.title('Pacman MCTS Training Performance (Smoothed)')
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+
+
+# %%
