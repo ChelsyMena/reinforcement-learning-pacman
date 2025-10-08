@@ -6,11 +6,9 @@ random.seed()
 import warnings
 warnings.filterwarnings('ignore')
 
-# --- Constants ---
 SCREEN_WIDTH = 600
 SCREEN_HEIGHT = 600
 TILE_SIZE = 40
-
 
 class PacmanGame(arcade.Window):
     def __init__(self):
@@ -38,22 +36,22 @@ class PacmanGame(arcade.Window):
             self.walls.add((0, row))
             self.walls.add((self.cols - 1, row))
             
-		# Add maze walls - creating a more classic Pacman-style maze
+		# Add maze walls
 		# Vertical barriers with gaps
         for row in range(2, 13):
-            if row != 7:  # Leave a gap in the middle
+            if row != 7:
                 self.walls.add((4, row))
                 self.walls.add((10, row))
-            if row not in [7, 8]:  # Leave gaps for cross passages
+            if row not in [7, 8]:
                 self.walls.add((7, row))
-            self.walls -= {(4,3), (10,3)}  # Create openings near top for entry
+            self.walls -= {(4,3), (10,3)}
 		
 		# Horizontal barriers with gaps
         for col in range(2, 13):
-            if col not in [6, 7, 8, 10]:  # Leave gaps for vertical passages
+            if col not in [6, 7, 8, 10]:
                 self.walls.add((col, 4))
                 self.walls.add((col, 8))
-        self.walls |= {(5,2), (6,2), (8,2), (9,2)}  # Using union operator
+        self.walls |= {(5,2), (6,2), (8,2), (9,2)}
 		
 		# Corner pieces
         for i in range(2):
@@ -77,15 +75,13 @@ class PacmanGame(arcade.Window):
         for col in range(1, self.cols - 1):
             for row in range(1, self.rows - 1):
                 self.pellets.add((col, row))
-        
-        # Remove pellets where walls are
         self.pellets -= self.walls
         
-        # Add static ghosts and remove pellets from their positions
+        # Add ghosts
         self.ghosts = {(3, 3), (5,10), (8, 10)}
-        self.pellets -= self.ghosts  # Remove pellets from ghost positions
+        self.pellets -= self.ghosts
 
-        # Place Pac-Man in center of grid
+        # Put Pac-Man in center of grid
         self.pacman = (self.cols // 2, self.rows // 2)
         if self.pacman in self.pellets:
             self.pellets.remove(self.pacman)
@@ -108,21 +104,19 @@ class PacmanGame(arcade.Window):
                 (70, 64, 63),
             )
 
-        # Draw pellets (option: circle or 🍒 emoji)
+        # Draw pellets
         for col, row in self.pellets:
             x, y = self.grid_to_screen(col, row)
-            arcade.draw_text("\U0001F352", x - 18, y - 10, arcade.color.WHITE, 20)  # emoji pellet
-            # arcade.draw_circle_filled(x, y, 5, arcade.color.WHITE)  # circle pellet alternative
+            arcade.draw_text("\U0001F352", x - 18, y - 10, arcade.color.WHITE, 20)
 
-        # Draw ghosts (option: emoji 👻)
+        # Draw ghosts
         for col, row in self.ghosts:
             x, y = self.grid_to_screen(col, row)
             arcade.draw_text("\U0001F47B", x - 22, y - 12, arcade.color.WHITE, 24)
 
-        # Draw Pac-Man (option: emoji 😋)
+        # Draw Pac-Man
         x, y = self.grid_to_screen(*self.pacman)
         arcade.draw_text("\U0001F60A", x - 22, y - 12, arcade.color.YELLOW, 24)
-        # arcade.draw_circle_filled(x, y, 15, arcade.color.YELLOW)  # circle alternative
         
 		# Game over overlay
         if self.game_over:
@@ -147,7 +141,7 @@ class PacmanGame(arcade.Window):
                 anchor_x="center",
                 anchor_y="center",
             )
-            if not self.game_won:  # Only do this once
+            if not self.game_won:
                 self.game_won = True
                 arcade.schedule(self.close, 2.0)
 
@@ -199,7 +193,7 @@ class PacmanGame(arcade.Window):
         moves = {0:(col, row+1), 1:(col, row-1), 2:(col-1, row), 3:(col+1, row)}
         new_pos = moves[action]
 
-        reward = -0.1  # small living penalty
+        reward = -0.1
 
         # Check collisions
         if new_pos in self.walls:
@@ -216,12 +210,12 @@ class PacmanGame(arcade.Window):
                 reward = -100
                 self.game_over = True
             if new_pos not in self.pellets and new_pos not in self.ghosts:
-                reward = -1  # small penalty for empty move
+                reward = -1
 
         return self.pacman, reward, self.game_over
 
 if __name__ == "__main__":
-    mode = "train"   # or "play"
+    mode = "train"
 
     if mode == "play":
         PacmanGame()
@@ -234,7 +228,7 @@ if __name__ == "__main__":
         DISCOUNT_FACTOR = 0.95
         EPSILON = 0.2
 
-        log_file = open(f"training_log_eps02decaylutututut.txt", "w", buffering=1)
+        log_file = open(f"training_log_eps02decay.txt", "w", buffering=1)
         log_file.write("LR,Episode,Reward,Steps,Result\n")
         log_file.flush()
     
@@ -249,11 +243,11 @@ if __name__ == "__main__":
                     self.done = False
                     self.total_reward = 0
                     self.steps = 0
-                    self.q_table = {}  # State-action value table
+                    self.q_table = {}
                     
                     self.epsilon = EPSILON
 
-                    self.wins = 0  # Add this to track wins
+                    self.wins = 0
 
                     #self.log = open(f"training_log_eps02_lr100runs.txt", "w", buffering=1)
                     #self.log.write("LR,Episode,Reward,Steps,Result\n")

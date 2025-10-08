@@ -6,11 +6,9 @@ random.seed()
 import warnings
 warnings.filterwarnings('ignore')
 
-# --- Constants ---
 SCREEN_WIDTH = 280
 SCREEN_HEIGHT = 240
 TILE_SIZE = 40
-
 
 class PacmanGame(arcade.Window):
     def __init__(self):
@@ -30,7 +28,6 @@ class PacmanGame(arcade.Window):
         self.pellets = set()
         self.ghosts = set()
 
-        # Define custom map layout
         # P = Pac-Man, B = Wall, G = Ghost, D = Pellet, . = Empty
         layout = [
             ["B","B", "B", "B", "B", "B","B"],
@@ -80,8 +77,7 @@ class PacmanGame(arcade.Window):
         # Draw pellet
         for col, row in self.pellets:
             x, y = self.grid_to_screen(col, row)
-            arcade.draw_text("\U0001F352", x - 18, y - 10, arcade.color.WHITE, 20)  # emoji pellet
-            # arcade.draw_circle_filled(x, y, 5, arcade.color.WHITE)  # circle pellet alternative
+            arcade.draw_text("\U0001F352", x - 18, y - 10, arcade.color.WHITE, 20)
 
         # Draw ghost
         for col, row in self.ghosts:
@@ -91,7 +87,6 @@ class PacmanGame(arcade.Window):
         # Draw Pac-Man
         x, y = self.grid_to_screen(*self.pacman)
         arcade.draw_text("\U0001F60A", x - 22, y - 12, arcade.color.YELLOW, 24)
-        # arcade.draw_circle_filled(x, y, 15, arcade.color.YELLOW)  # circle alternative
         
 		# Game over overlay
         if self.game_over:
@@ -168,7 +163,7 @@ class PacmanGame(arcade.Window):
         moves = {0:(col, row+1), 1:(col, row-1), 2:(col-1, row), 3:(col+1, row)}
         new_pos = moves[action]
 
-        reward = -1 # default small penalty for each move
+        reward = -1
 
         # Check collisions
         if new_pos in self.walls:
@@ -179,7 +174,6 @@ class PacmanGame(arcade.Window):
                 self.pellets.remove(new_pos)
                 reward = +10
                 if len(self.pellets) == 0:
-                    #reward = +100
                     self.game_over = True
             if new_pos in self.ghosts:
                 reward = -10
@@ -188,7 +182,7 @@ class PacmanGame(arcade.Window):
         return self.pacman, reward, self.game_over
 
 if __name__ == "__main__":
-    mode = "train"   # or "play"
+    mode = "play"
 
     if mode == "play":
         PacmanGame()
@@ -215,11 +209,11 @@ if __name__ == "__main__":
                 self.done = False
                 self.total_reward = 0
                 self.steps = 0
-                self.q_table = {}  # State-action value table
+                self.q_table = {}
                 
                 self.epsilon = EPSILON
 
-                self.wins = 0  # track wins
+                self.wins = 0
 
                 #self.log = open(f"training_log_eps02_lr100runs.txt", "w", buffering=1)
                 #self.log.write("LR,Episode,Reward,Steps,Result\n")
@@ -238,7 +232,6 @@ if __name__ == "__main__":
             
             def update(self, dt):
                 if self.done:
-                    #self.epsilon = max(0.05, self.epsilon * 0.90)
                     result = "win" if len(self.game.pellets) == 0 else "loss"
                     if result == "win":
                         self.wins += 1
