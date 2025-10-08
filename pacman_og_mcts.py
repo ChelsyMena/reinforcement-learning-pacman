@@ -72,7 +72,7 @@ def get_state_key(env):
 def evaluate_state(env):
     return V.get(get_state_key(env), 0.0)
 
-def update_value(env, G, alpha=0.1):
+def update_value(env, G, alpha=0.3):
     key = get_state_key(env)
     old = V.get(key, 0.0)
     V[key] = old + alpha * (G - old)
@@ -103,7 +103,7 @@ def expand(node, env):
             node.children[a] = Node(state=key, parent=node, action=a)
     return node.children
 
-def simulate(env, max_steps=20, gamma=0.9):
+def simulate(env, max_steps=10, gamma=0.95):
     G = 0.0
     discount = 1.0
     for _ in range(max_steps):
@@ -151,7 +151,7 @@ def mcts_action(env, iterations=20):
     return best_action
 
 
-episodes = 100000
+episodes = 1000
 metrics = []
 env = PacmanEnv()
 gamma = 0.9
@@ -161,7 +161,7 @@ for ep in range(episodes):
     total_reward, steps = 0, 0
     history = []
     while not env.game_over and steps < 100:
-        action = mcts_action(env, iterations=20)
+        action = mcts_action(env, iterations=50)
         prev_state = env.clone()
         _, r, done = env.step(action)
         total_reward += r
@@ -179,6 +179,6 @@ df = pd.DataFrame(metrics, columns=["Episode", "Reward", "Steps", "Win"])
 df["AvgReward"] = df["Reward"].rolling(10).mean()
 df["WinRate"] = df["Win"].rolling(10).mean()
 df["AvgSteps"] = df["Steps"].rolling(10).mean()
-df.to_csv("training_metrics_100000.csv", index=False)
+df.to_csv("training_metrics_05.csv", index=False)
 
 print("Training complete")

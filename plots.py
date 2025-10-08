@@ -234,60 +234,57 @@ plt.grid(True, alpha=0.2)
 plt.savefig('og_eps_steps_comparison.png', dpi=300, bbox_inches='tight')
 # %%
 files = [
-    'training_metrics_1000.csv',
+    'results/training_metrics_1000.csv',
 ]
-
 
 plt.figure(figsize=(6, 4))
 
 # Plot each file
 for file in files:
+    print((100*df['Win'].sum()/len(df['Win'])))
+
     df = pd.read_csv(file)
-    
+
     # Plot all points with different markers for wins/losses
-    # wins = df[df['Result'] == 'win']
-    # losses = df[df['Result'] == 'loss']
+    wins = df[df['Win'] == 1]
+    #losses = df[df['Result'] == 'loss']
     
-    # Plot lines connecting all points
-    plt.plot(df['Episode'], df['AvgReward'], 
-             #color=color, 
-             label=f'Average Reward',
-             alpha=0.5)
-    #plt.show()
-
-    plt.plot(df['Episode'], df['WinRate'], 
-             #color=color, 
-             label=f'Win Rate',
-             alpha=0.5
-            )
-    #plt.show()
-
-    plt.plot(df['Episode'], df['AvgSteps'], 
-             #color=color, 
-             label=f'Average Steps',
-             alpha=0.5
-            )
-    
-
     # Plot the points
+    plt.scatter(wins['Episode'], wins['Reward'], 
+               color="#1abb5e", marker='o', s=4)
     # plt.scatter(wins['Episode'], wins['Reward'], 
-    #            color="#1abb5e", marker='o', s=20)
-    # plt.scatter(losses['Episode'], losses['Reward'], 
-    #            color="#b40909", marker='x', s=40)
+    #            color="#1abb5e", marker='o', s=40)
+    #plt.scatter(losses['Episode'], losses['Steps'], 
+    #           color="#b40909", marker='x', s=40)
+
+    # plt.plot(df['Episode'], df['Reward'], 
+    #          #color=color, 
+    #          label=f'Rewards',
+    #          alpha=0.5
+    #         )
+    df['SmoothRewards'] = df['Reward'].rolling(10).mean()
+    plt.plot(df['Episode'], df['Reward'], 
+             color="Green", 
+             #label=f'Rewards',
+             alpha=0.2
+            )
+    
+    #plt.show()
+
 
 # Customize the plot
 #plt.title('Q-Learning Performance with Di
 # fferent Learning Rates')
 plt.xlabel('Episode')
-#plt.ylabel('Reward')
+plt.ylabel('Reward')
 
-plt.legend(loc='center right')
-plt.grid(True, alpha=0.2)
-plt.savefig('mcts-10000.png', dpi=300, bbox_inches='tight')
+#plt.legend(loc='upper right')
+plt.grid(True, alpha=0.4)
+plt.savefig('mcts-reward.png', dpi=300, bbox_inches='tight')
 # %%
 
 # Load CSV
-df = pd.read_csv('training_metrics.csv.csv')
+df = pd.read_csv('training_metrics_05.csv')
 
 # Apply smoothing (rolling average over 20 episodes)
 window = 20
