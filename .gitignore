@@ -247,6 +247,5 @@ $RECYCLE.BIN/
 *.lnk
 
 # CUSTOM
-*.pdf
 *.csv
 *.joblib
